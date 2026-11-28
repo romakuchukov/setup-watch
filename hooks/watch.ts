@@ -218,7 +218,8 @@ export const register: Register = on => {
       const previousTokens = (await $.store.get(tokensKey)) as Tokens | undefined
       await $.store.set(tokensKey, tokens)
       const line = tokenLine(previousTokens, tokens, (await $.store.get(LAYOUT_KEY)) !== 'single')
-      if (line !== '') $.ui.log(line)
+      // ui.log draws one line per call; a "\n" inside renders as a garbled glyph, so log each row on its own.
+      if (line !== '') for (const row of line.split('\n')) $.ui.log(row.trim())
 
       if (previous === undefined) return
       // Filtered at report time, so turning the option on or off never shows false changes.
