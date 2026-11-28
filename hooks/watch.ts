@@ -207,7 +207,7 @@ export const register: Register = on => {
     await $.command.register({
       name: COMMAND,
       description: 'Show what changed in your setup, or turn tracking of your own changes on or off',
-      argumentHint: 'own on|off',
+      argumentHint: 'own on|off | show log|band|toast',
     })
     $.clock.after(POLL_MS, async () => {
       // The desktop app brings its own MCP servers, so each host keeps its own readings.
