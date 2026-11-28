@@ -1,6 +1,6 @@
 import type { EngineInterface, Register } from 'claude-code'
 
-import { announce, MODES, registerBand } from './display'
+import { announce, MODES, registerBand, type Mode } from './display'
 
 // kind -> item name -> detail (a version, a tool count)
 type Snapshot = Record<string, Record<string, string>>
@@ -12,7 +12,7 @@ const STORE_KEY = 'snapshot-4'
 const SETTLE_MS = 15_000
 const POLL_MS = 1_000
 const COMMAND = 'setup-watch'
-const USAGE = 'Usage: /setup-watch (status and last report), /setup-watch own on|off'
+const USAGE = 'Usage: /setup-watch (status and last report), /setup-watch own on|off, /setup-watch show log|band|toast'
 
 function commandNames(snapshot: Snapshot): Set<string> {
   return new Set(
@@ -193,6 +193,14 @@ async function isTrackingOwn($: EngineInterface): Promise<boolean> {
   return (await $.store.get(TRACK_OWN_KEY)) === true
 }
 
+const DISPLAY_KEY = 'display'
+const LAST_LINE_KEY = 'last-line'
+
+async function displayMode($: EngineInterface): Promise<Mode> {
+  const stored = await $.store.get(DISPLAY_KEY)
+  return MODES.includes(stored as Mode) ? (stored as Mode) : 'log'
+}
+
 export const register: Register = on => {
   registerBand(on)
   on('session.start', async ($, e, next) => {
@@ -216,8 +224,11 @@ export const register: Register = on => {
       const previousTokens = (await $.store.get(tokensKey)) as Tokens | undefined
       await $.store.set(tokensKey, tokens)
       const line = tokenLine(previousTokens, tokens)
-      // Trial: every mode at once to compare them. Pick one, then replace this loop with a single announce().
-      if (line !== '') for (const mode of MODES) await announce($, mode, line)
+      // Only when a change was registered: tokenLine is '' otherwise.
+      if (line !== '') {
+        await $.store.set(LAST_LINE_KEY, line)
+        await announce($, await displayMode($), line)
+      }
 
       if (previous === undefined) return
       // Filtered at report time, so turning the option on or off never shows false changes.
@@ -233,6 +244,13 @@ export const register: Register = on => {
     if (subcommand === 'own' && (value === 'on' || value === 'off')) {
       await $.store.set(TRACK_OWN_KEY, value === 'on')
       return { text: `Tracking your own changes is now ${value}. It applies from the next session's report.` }
+    }
+    if (subcommand === 'show' && MODES.includes(value as Mode)) {
+      await $.store.set(DISPLAY_KEY, value)
+      // Preview with the last line so a mode can be judged without a new change; only on this explicit command.
+      const lastLine = (await $.store.get(LAST_LINE_KEY)) as string | undefined
+      if (lastLine !== undefined) await announce($, value as Mode, lastLine)
+      return { text: `Token line now shows as ${value}.` }
     }
     if (subcommand !== undefined && subcommand !== '') return { text: USAGE }
 

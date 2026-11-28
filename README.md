@@ -26,7 +26,7 @@ setup-watch: changed since last session: ~ Claude Code: version 2.1.314 -> 2.1.3
 
 One line, changes separated by `;`. `+` added, `-` removed, `~` changed. MCP server numbers are tool counts.
 
-Setup size, in tokens, is reported too, with the biggest changes behind it:
+Setup size, in tokens, is reported too, with the biggest changes behind it. It only appears when the size changed. Choose where with `/setup-watch show log|band|toast`:
 
 ![setup-watch reporting setup size 20,972 -> 21,322 tokens, with the skills that changed](screenshot-1.jpg)
 
@@ -60,6 +60,9 @@ To report them as well, run `/setup-watch own on`. Turn it back off with `/setup
 | `/setup-watch` | shows the current setting and this session's report again |
 | `/setup-watch own on` | also reports changes you made yourself |
 | `/setup-watch own off` | hides your own changes again (the default) |
+| `/setup-watch show log` | shows the setup size line in the transcript (the default) |
+| `/setup-watch show band` | shows it as two rows above the prompt, with a Hide button |
+| `/setup-watch show toast` | shows it as a popup in the top right for about 15 seconds |
 
 ## Install
 

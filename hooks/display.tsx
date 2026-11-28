@@ -43,6 +43,6 @@ export async function announce($: EngineInterface, mode: Mode, line: string) {
     $.ui.toast(line.replace('\n', ' '), { timeoutMs: TOAST_MS })
     return
   }
-  // ui.log draws one row per call and renders a "\n" inside as a garbled glyph, so each line is its own call.
-  for (const row of line.split('\n')) $.ui.log(row)
+  // ui.log draws one row per call and renders a "\n" inside as a garbled glyph, so it gets one line.
+  $.ui.log(line.replace('\n', ' '))
 }
