@@ -1,5 +1,7 @@
 import type { EngineInterface, Register } from 'claude-code'
 
+import { announce, MODES, registerBand } from './display'
+
 // kind -> item name -> detail (a version, a tool count)
 type Snapshot = Record<string, Record<string, string>>
 
@@ -182,7 +184,7 @@ export function tokenLine(before: Tokens | undefined, after: Tokens): string {
   // Equal totals with shifted items is the same cost counted under another label.
   if (delta === 0) return ''
   const header = `setup size ${formatTokens(before.total)} -> ${formatTokens(after.total)} tokens (${signed(delta)});`
-  return `${header} from: ${sources.join(', ')}`
+  return `${header}\nfrom: ${sources.join(', ')}`
 }
 
 const TRACK_OWN_KEY = 'track-own'
@@ -192,6 +194,7 @@ async function isTrackingOwn($: EngineInterface): Promise<boolean> {
 }
 
 export const register: Register = on => {
+  registerBand(on)
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: COMMAND,
@@ -213,7 +216,8 @@ export const register: Register = on => {
       const previousTokens = (await $.store.get(tokensKey)) as Tokens | undefined
       await $.store.set(tokensKey, tokens)
       const line = tokenLine(previousTokens, tokens)
-      if (line !== '') $.ui.log(line)
+      // Trial: every mode at once to compare them. Pick one, then replace this loop with a single announce().
+      if (line !== '') for (const mode of MODES) await announce($, mode, line)
 
       if (previous === undefined) return
       // Filtered at report time, so turning the option on or off never shows false changes.
