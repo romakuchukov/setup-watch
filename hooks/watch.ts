@@ -10,7 +10,7 @@ const STORE_KEY = 'snapshot-4'
 const SETTLE_MS = 15_000
 const POLL_MS = 1_000
 const COMMAND = 'setup-watch'
-const USAGE = 'Usage: /setup-watch (status and last report), /setup-watch own on|off, /setup-watch layout multi|single'
+const USAGE = 'Usage: /setup-watch (status and last report), /setup-watch own on|off'
 
 function commandNames(snapshot: Snapshot): Set<string> {
   return new Set(
@@ -169,7 +169,7 @@ async function readTokens($: EngineInterface): Promise<Tokens> {
 const formatTokens = (count: number) => count.toLocaleString('en-US')
 const signed = (count: number) => `${count > 0 ? '+' : ''}${formatTokens(count)}`
 
-export function tokenLine(before: Tokens | undefined, after: Tokens, isMultiline = true): string {
+export function tokenLine(before: Tokens | undefined, after: Tokens): string {
   if (before === undefined) return ''
   const delta = after.total - before.total
   const names = new Set([...Object.keys(before.items), ...Object.keys(after.items)])
@@ -182,13 +182,8 @@ export function tokenLine(before: Tokens | undefined, after: Tokens, isMultiline
   // Equal totals with shifted items is the same cost counted under another label.
   if (delta === 0) return ''
   const header = `setup size ${formatTokens(before.total)} -> ${formatTokens(after.total)} tokens (${signed(delta)});`
-  if (!isMultiline) return `${header} from: ${sources.join(', ')}`
-  // Shortest first; later rows line up under the first source.
-  const rows = sources.sort((first, second) => first.length - second.length).map((source, index) => (index === 0 ? `from: ${source}` : `      ${source}`))
-  return [header, ...rows].join('\n')
+  return `${header} from: ${sources.join(', ')}`
 }
-
-const LAYOUT_KEY = 'token-layout'
 
 const TRACK_OWN_KEY = 'track-own'
 
@@ -217,9 +212,8 @@ export const register: Register = on => {
       const tokens = await readTokens($)
       const previousTokens = (await $.store.get(tokensKey)) as Tokens | undefined
       await $.store.set(tokensKey, tokens)
-      const line = tokenLine(previousTokens, tokens, (await $.store.get(LAYOUT_KEY)) !== 'single')
-      // ui.log draws one line per call; a "\n" inside renders as a garbled glyph, so log each row on its own.
-      if (line !== '') for (const row of line.split('\n')) $.ui.log(row.trim())
+      const line = tokenLine(previousTokens, tokens)
+      if (line !== '') $.ui.log(line)
 
       if (previous === undefined) return
       // Filtered at report time, so turning the option on or off never shows false changes.
@@ -235,10 +229,6 @@ export const register: Register = on => {
     if (subcommand === 'own' && (value === 'on' || value === 'off')) {
       await $.store.set(TRACK_OWN_KEY, value === 'on')
       return { text: `Tracking your own changes is now ${value}. It applies from the next session's report.` }
-    }
-    if (subcommand === 'layout' && (value === 'multi' || value === 'single')) {
-      await $.store.set(LAYOUT_KEY, value)
-      return { text: `Token line layout is now ${value}. It applies from the next session.` }
     }
     if (subcommand !== undefined && subcommand !== '') return { text: USAGE }
 
