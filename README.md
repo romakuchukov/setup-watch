@@ -28,7 +28,7 @@ One line, changes separated by `;`. `+` added, `-` removed, `~` changed. MCP ser
 
 Setup size, in tokens, is reported too, with the biggest changes behind it. It only appears when the size changed. Choose where with `/setup-watch show log|band|toast`:
 
-![setup-watch reporting setup size 20,972 -> 21,322 tokens, with the skills that changed](screenshot.jpg)
+![setup-watch reporting setup size 13,819 -> 14,123 tokens, with the skills that changed](screenshot.jpg)
 
 ## What it tracks
 
